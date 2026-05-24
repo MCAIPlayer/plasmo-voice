@@ -45,8 +45,17 @@ project(":client").apply {
     buildFileName = "root.gradle.kts"
 }
 
+// Limit which client subprojects are loaded.
+// The Essential preprocess chain requires the mainProject (1.19.4-fabric) and the chain to the target (1.21.1-neoforge).
+val targetVersions = setOf(
+    "1.21.1-neoforge",
+    "1.21.1-fabric",
+    "1.20.4-fabric",
+    "1.20.1-fabric",
+    "1.19.4-fabric"
+)
 file("client").listFilesOrdered {
-    return@listFilesOrdered it.isDirectory && it.name.contains("-")
+    return@listFilesOrdered it.isDirectory && it.name.contains("-") && targetVersions.contains(it.name)
 }.forEach {
     include("client:${it.name}")
     project(":client:${it.name}").apply {
@@ -58,19 +67,5 @@ file("client").listFilesOrdered {
 // Server-Proxy Common (Module for common code between server and proxy implementations)
 include("server-proxy-common")
 
-// Server
-file("server").listFilesOrdered {
-    return@listFilesOrdered it.isDirectory && it.name != "build"
-}.forEach { file ->
-    include("server:${file.name}")
-
-    file.listFilesOrdered { it.isDirectory && it.name == "api" }
-        .forEach { _ -> include("server:${file.name}:api") }
-}
-
-// Proxy
-file("proxy").listFilesOrdered {
-    return@listFilesOrdered it.isDirectory && it.name != "build"
-}.forEach {
-    include("proxy:${it.name}")
-}
+// Server — only include common for this build
+include("server:common")
